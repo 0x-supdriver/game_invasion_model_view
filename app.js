@@ -8,15 +8,17 @@ let renderer;try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});}cat
 const view=$('view');view.append(renderer.domElement);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x1a2433);renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.01,100000),controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;camera.position.set(48,36,48);controls.target.set(0,0,0);controls.update();
+controls.enableDamping=true;camera.position.set(48,36,48);controls.target.set(0,0,0);controls.update();controls.saveState();
 const grid=new T.GridHelper(160,20,0x667d94,0x39485c);scene.add(grid,new T.HemisphereLight(0xffffff,0x69758b,2));
 const lamp=new T.DirectionalLight(0xffffff,2);lamp.position.set(20,50,30);scene.add(lamp);
 const resize=()=>{renderer.setSize(view.clientWidth,view.clientHeight);camera.aspect=view.clientWidth/Math.max(view.clientHeight,1);camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(view);resize();
 let root=null,boneMarks=null,mixer=null,animations=[],groups=new Map(),playing=false,start=0,elapsed=0,last=performance.now(),meta='';
 function dispose(obj){if(!obj)return;obj.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m){m.map?.dispose();m.dispose();}}});obj.removeFromParent();}
-function clear(){dispose(root);dispose(boneMarks);root=null;boneMarks=null;mixer=null;groups=new Map();animations=[];playing=false;elapsed=0;$('anim').replaceChildren(new Option('静态姿态',''));$('hint').hidden=false;}
-function fit(){if(!root)return;const b=new T.Box3().setFromObject(root);if(b.isEmpty())return;const size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),r=Math.max(size.x,size.y,size.z,1);camera.position.copy(c).add(new T.Vector3(r,r*.7,r*1.1));controls.target.copy(c);controls.update();grid.position.y=b.min.y;}
-$('reset').onclick=fit;$('grid').onchange=()=>grid.visible=$('grid').checked;
+function clear(){dispose(root);dispose(boneMarks);root=null;boneMarks=null;mixer=null;groups=new Map();animations=[];playing=false;elapsed=0;$('anim').replaceChildren(new Option('静态姿态',''));$('hint').hidden=false;fit();}
+function setView(position,target){const damping=controls.enableDamping;controls.enableDamping=false;controls.update();camera.position.copy(position);controls.target.copy(target);controls.update();controls.saveState();controls.enableDamping=damping;}
+function fit(){const b=root?new T.Box3().setFromObject(root):new T.Box3();if(b.isEmpty()){setView(new T.Vector3(48,36,48),new T.Vector3());grid.position.y=0;return;}const size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),r=Math.max(size.x,size.y,size.z,1);setView(c.clone().add(new T.Vector3(r,r*.7,r*1.1)),c);grid.position.y=b.min.y;}
+function resetView(){const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.reset();controls.enableDamping=damping;}
+$('reset').onclick=resetView;$('grid').onchange=()=>grid.visible=$('grid').checked;
 $('bones').onchange=()=>{if(boneMarks)boneMarks.visible=$('bones').checked;};
 $('wire').onchange=()=>root?.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)m.wireframe=$('wire').checked;});
 function showList(){const q=$('search').value.toLowerCase();$('list').replaceChildren();for(const p of paths.filter(p=>/\.(bbmodel|glb)$/i.test(p)&&p.toLowerCase().includes(q))){const b=document.createElement('button');b.textContent=p;b.classList.toggle('selected',p===selected);b.onclick=()=>load(p);$('list').append(b);}}
