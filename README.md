@@ -14,3 +14,7 @@
 ## 发布
 
 GitHub Settings → Pages → Source: GitHub Actions。推送 main 后自动构建并部署，仅上传 dist/。
+
+## PBR 预览
+
+默认使用本地生成的工作室环境与物理材质光照，可切换原始贴图。GLB 使用其原生材质；BBModel 可配同目录的 `materials.pbr.json`（version: 1, textures 按贴图文件名索引），每个材质可指定 metalness、roughness、normalScale、ormMap（G=粗糙度，B=金属度）、normalMap（OpenGL 切线空间），PNG 与模型同目录。所有贴图走原有本地或 GitHub 只读路径。直接打开本地完整目录，或同时选择模型、描述 JSON 和贴图。未配置描述的模型使用普通非金属光照；这不是具体 Minecraft 光影资源包格式。
